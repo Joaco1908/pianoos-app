@@ -1,25 +1,56 @@
-// Service worker mínimo: la app funciona sin conexión tras la primera visita.
-// Estrategia: red primero para HTML (para recibir versiones nuevas), caché primero para assets con hash.
-const CACHE = 'piano-coach-v1';
+// Service worker: la app funciona sin conexión tras la primera visita.
+// El build (plugin `precacheSw` de vite.config.ts) sustituye los dos marcadores de abajo por la versión del build
+// y la lista de archivos de `dist`, con rutas relativas a este archivo (valen con cualquier `base`).
+const VERSION = '60e235e79282';
+const PRECACHE = ["./assets/Drill-BJSTMLcv.js","./assets/Library-DYDSgs1X.js","./assets/Practice-Tz0YiUbi.js","./assets/Session-DtsaE32v.js","./assets/SoundNotice-DFrbshUg.js","./assets/app-DEe7fgN_.css","./assets/app-MQIPCoeD.js","./assets/dist-B4L8t-vF.js","./assets/engine-BveUa1qN.js","./assets/figtree-latin-ext-wght-normal-DCwSJGxG.woff2","./assets/figtree-latin-wght-normal-D_ZTVpCC.woff2","./assets/league-spartan-latin-ext-wght-normal-DdUHL39C.woff2","./assets/league-spartan-latin-wght-normal-0z8Zi79b.woff2","./assets/league-spartan-vietnamese-wght-normal-COdtqR7n.woff2","./assets/probe-Cj_XYsPX.css","./assets/probe-DchL5dEw.js","./assets/rolldown-runtime-CNTWBRIl.js","./assets/sectionLabels-KRBPVJPv.js","./assets/sources-rmhNKOks.js","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./","./index.html","./manifest.webmanifest","./probe.html"];
+const CACHE = `piano-coach-${VERSION}`;
 
-self.addEventListener('install', () => self.skipWaiting());
+// Se guarda todo `dist` al instalar: así también las pantallas que nadie ha abierto aún (Mis piezas, diagnóstico) van sin red.
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+// Cada despliegue trae su caché: las de versiones anteriores se borran.
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches
+      .keys()
+      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('piano-coach-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim()),
+  );
 });
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
-  const isPage = req.mode === 'navigate';
-  e.respondWith(
-    isPage
-      ? fetch(req).then((res) => cachePut(req, res)).catch(() => caches.match(req).then((r) => r || caches.match('./')))
-      : caches.match(req).then((hit) => hit || fetch(req).then((res) => cachePut(req, res))),
-  );
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // Archivos con hash en el nombre (assets/): nunca cambian, caché primero.
+  const hashed = url.pathname.includes('/assets/');
+  e.respondWith(hashed ? cacheFirst(req) : networkFirst(req));
 });
 
+// Navegación, manifest, iconos y diagnóstico no llevan hash: red primero (versión nueva si hay red), caché si no.
+function networkFirst(req) {
+  return fetch(req)
+    .then((res) => cachePut(req, res))
+    .catch(() =>
+      caches
+        .match(req, { ignoreSearch: true, ignoreVary: true })
+        .then((hit) => hit || (req.mode === 'navigate' ? caches.match('./', { ignoreVary: true }) : undefined) || Response.error()),
+    );
+}
+
+function cacheFirst(req) {
+  return caches.match(req, { ignoreVary: true }).then((hit) => hit || fetch(req).then((res) => cachePut(req, res)));
+}
+
 function cachePut(req, res) {
-  if (res.ok) {
+  if (res.ok && res.type === 'basic') {
     const copy = res.clone();
     caches.open(CACHE).then((c) => c.put(req, copy));
   }
