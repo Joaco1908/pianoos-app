@@ -1,0 +1,10 @@
+Modelo de transcripción de piano usado por «Desde un audio o vídeo» (Piano Coach).
+
+kong-piano-note.onnx + kong-piano-note.f16
+  Origen: Q. Kong, B. Li, X. Song, Y. Wan, Y. Wang, «High-resolution Piano Transcription with Pedals by Regressing
+  Onset and Offset Times», IEEE/ACM TASLP 29 (2021). Pesos: Zenodo 4034264,
+  CRNN_note_F1=0.9677_pedal_F1=0.9186.pth (solo el modelo de notas). Licencia de los pesos: CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Código de referencia: github.com/bytedance/piano_transcription
+  y piano_transcription_inference (Apache-2.0).
+  Cambios: exportado a ONNX (opset 17; entrada log-mel 1×1×1001×229) y pesos guardados en float16 (el navegador los
+  expande a float32). Ver bench/audio/export_model.py y docs/transcripcion-audio.md.
