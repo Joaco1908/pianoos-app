@@ -1,8 +1,8 @@
 // Service worker: la app funciona sin conexión tras la primera visita.
 // El build (plugin `precacheSw` de vite.config.ts) sustituye los dos marcadores de abajo por la versión del build
 // y la lista de archivos de `dist`, con rutas relativas a este archivo (valen con cualquier `base`).
-const VERSION = '0183dfd89e45';
-const PRECACHE = ["./assets/Drill-DrcrQfhC.js","./assets/Library-BFLlITG_.js","./assets/Practice-D6ifzoMh.js","./assets/Session-BrHs93Dd.js","./assets/app-BeHHIPXN.css","./assets/app-DT47nSKF.js","./assets/dist-B4L8t-vF.js","./assets/engine-CgJiMemh.js","./assets/figtree-latin-ext-wght-normal-DCwSJGxG.woff2","./assets/figtree-latin-wght-normal-D_ZTVpCC.woff2","./assets/league-spartan-latin-ext-wght-normal-DdUHL39C.woff2","./assets/league-spartan-latin-wght-normal-0z8Zi79b.woff2","./assets/league-spartan-vietnamese-wght-normal-COdtqR7n.woff2","./assets/lessonsSeen-DDjMbgPX.js","./assets/probe-Cj_XYsPX.css","./assets/probe-DchL5dEw.js","./assets/rolldown-runtime-CNTWBRIl.js","./assets/sectionLabels-KRBPVJPv.js","./assets/sources-rmhNKOks.js","./assets/worker-rVRWUftM.js","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./","./index.html","./manifest.webmanifest","./probe.html"];
+const VERSION = '843c1c850af8';
+const PRECACHE = ["./assets/Drill-CSoG7_E5.js","./assets/Library-BXARMIvT.js","./assets/Practice-LWPoXRkN.js","./assets/Session-CWa4rxHQ.js","./assets/app-BeHHIPXN.css","./assets/app-CxGZreW-.js","./assets/dist-B4L8t-vF.js","./assets/engine-Cw-NdfRd.js","./assets/figtree-latin-ext-wght-normal-DCwSJGxG.woff2","./assets/figtree-latin-wght-normal-D_ZTVpCC.woff2","./assets/league-spartan-latin-ext-wght-normal-DdUHL39C.woff2","./assets/league-spartan-latin-wght-normal-0z8Zi79b.woff2","./assets/league-spartan-vietnamese-wght-normal-COdtqR7n.woff2","./assets/lessonsSeen-CNlxBqV4.js","./assets/probe-Cj_XYsPX.css","./assets/probe-DchL5dEw.js","./assets/rolldown-runtime-CNTWBRIl.js","./assets/sectionLabels-KRBPVJPv.js","./assets/sources-rmhNKOks.js","./assets/worker-rVRWUftM.js","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./","./index.html","./manifest.webmanifest","./probe.html"];
 const CACHE = `piano-coach-${VERSION}`;
 
 // Se guarda todo `dist` al instalar: así también las pantallas que nadie ha abierto aún (Mis piezas, diagnóstico) van sin red.
@@ -37,14 +37,17 @@ self.addEventListener('fetch', (e) => {
 });
 
 // Navegación, manifest, iconos y diagnóstico no llevan hash: red primero (versión nueva si hay red), caché si no.
+// Una wifi que no responde no deja la app esperando: a los 3 s una navegación sale de la caché (si la hay).
 function networkFirst(req) {
-  return fetch(req)
-    .then((res) => cachePut(req, res))
-    .catch(() =>
-      caches
-        .match(req, { ignoreSearch: true, ignoreVary: true })
-        .then((hit) => hit || (req.mode === 'navigate' ? caches.match('./', { ignoreVary: true }) : undefined) || Response.error()),
-    );
+  const navigation = req.mode === 'navigate';
+  const cached = () =>
+    caches
+      .match(req, { ignoreSearch: true, ignoreVary: true })
+      .then((hit) => hit || (navigation ? caches.match('./', { ignoreVary: true }) : undefined));
+  // Las navegaciones no se guardan: el HTML de un despliegue nuevo, sin sus archivos, dejaría la app en blanco sin red.
+  const network = fetch(req).then((res) => (navigation ? res : cachePut(req, res)));
+  const slow = () => new Promise((resolve) => setTimeout(resolve, 3000)).then(cached).then((hit) => hit || network);
+  return (navigation ? Promise.race([network, slow()]) : network).catch(() => cached().then((hit) => hit || Response.error()));
 }
 
 function cacheFirst(req) {
