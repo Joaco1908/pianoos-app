@@ -1,0 +1,1 @@
+import{ci as e}from"./useOnHidden-BiINWEjt.js";var t=5,n=.15;function r(r,i){let{notes:a}=r;if(a.length===0)return!1;let o=Math.max(...a.map(e=>e.beat+e.duration))-Math.min(...a.map(e=>e.beat));if(a.length/Math.max(o,1)*(i/60)>7)return!0;let s=e(r,`both`);return s.filter(e=>e.pitches.length>=t).length/s.length>n}export{r as t};
