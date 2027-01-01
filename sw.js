@@ -1,8 +1,8 @@
 // Service worker: la app funciona sin conexión tras la primera visita.
 // El build (plugin `precacheSw` de vite.config.ts) sustituye los dos marcadores de abajo por la versión del build
 // y la lista de archivos de `dist`, con rutas relativas a este archivo (valen con cualquier `base`).
-const VERSION = '3271f629ae9f';
-const PRECACHE = ["./assets/Drill-B0U4ez-u.js","./assets/Learn-BNC0353V.js","./assets/Library-Do191RRE.css","./assets/Library-RqNjzYAs.js","./assets/Practice-BXkYED5G.css","./assets/Practice-Cye_Hm90.js","./assets/Session-Ckb-WuHX.js","./assets/Session-DmKRRPEz.css","./assets/SoundNotice-BR1nPrAX.css","./assets/SoundNotice-FulgC8nR.js","./assets/Stage-BSLCe31O.css","./assets/Stage-C8aKC72y.js","./assets/app-B81vj01I.css","./assets/app-DcE_biZ6.js","./assets/barTrouble-DEoHwYZK.js","./assets/dist-CeZPY8Eb.js","./assets/figtree-latin-ext-wght-normal-DCwSJGxG.woff2","./assets/figtree-latin-wght-normal-D_ZTVpCC.woff2","./assets/league-spartan-latin-ext-wght-normal-DdUHL39C.woff2","./assets/league-spartan-latin-wght-normal-0z8Zi79b.woff2","./assets/league-spartan-vietnamese-wght-normal-COdtqR7n.woff2","./assets/lessonsSeen-BeQQD3nh.css","./assets/lessonsSeen-C-rowaUv.js","./assets/limits-CCbQ0CuH.js","./assets/listen.worker-DwKzLnOD.js","./assets/playback-8xyCKBMO.js","./assets/probe-CaOsWxNc.js","./assets/probe-DQiG6p8Z.css","./assets/reading-BXXwsCfx.css","./assets/reading-p9RqJu3V.js","./assets/readingOrder-mzbe_4d8.js","./assets/rolldown-runtime-CNTWBRIl.js","./assets/sources-hYyjkByv.js","./assets/useOnHidden-JVU4CqGg.js","./assets/worker-rVRWUftM.js","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./","./index.html","./listen-capture.js","./manifest.webmanifest","./probe.html"];
+const VERSION = '1de4d3cc42ee';
+const PRECACHE = ["./assets/Drill-DJO0H4Yg.js","./assets/HelpBar-BR1nPrAX.css","./assets/HelpBar-D8U_JtcR.js","./assets/Learn-C7ChDW2C.js","./assets/Library-0mx339e0.js","./assets/Library-CiKN2cru.css","./assets/MidiProvider-D5hFMYIz.js","./assets/Practice-BTsvPL3M.css","./assets/Practice-jZ98Dq17.js","./assets/ReadingTest-D0hbCD3z.js","./assets/ReadingTest-D4cFDlXY.css","./assets/Score-kwPvcpOa.js","./assets/Session-BDwMMBVK.js","./assets/Session-CYexSsAt.css","./assets/SoundNotice-Drczs32L.js","./assets/Stage-BSLCe31O.css","./assets/Stage-DM7oRkFz.js","./assets/Takes-BfOFkvOt.js","./assets/Takes-CLdlU2Im.css","./assets/app-BFBu1-VT.css","./assets/app-Cj3vdk3F.js","./assets/assets-Ct1nvnmP.js","./assets/barTrouble-BRQmgSjp.js","./assets/dist-CeZPY8Eb.js","./assets/figtree-latin-ext-wght-normal-DCwSJGxG.woff2","./assets/figtree-latin-wght-normal-D_ZTVpCC.woff2","./assets/league-spartan-latin-ext-wght-normal-DdUHL39C.woff2","./assets/league-spartan-latin-wght-normal-0z8Zi79b.woff2","./assets/league-spartan-vietnamese-wght-normal-COdtqR7n.woff2","./assets/lessonsSeen-36KtBI26.js","./assets/lessonsSeen-DDPvh-kX.css","./assets/limits-CYsO8NTh.js","./assets/listen.worker-DwKzLnOD.js","./assets/metronome-CUgeCf--.js","./assets/playback-Q7BJXlMl.js","./assets/practice-DK1Qk_Jf.css","./assets/probe-CaOsWxNc.js","./assets/probe-DQiG6p8Z.css","./assets/react-dom-BGaT3HKT.js","./assets/reading-BXXwsCfx.css","./assets/reading-BgvJbgzR.js","./assets/readingOrder-DLdmK2QF.js","./assets/rolldown-runtime-CNTWBRIl.js","./assets/sources-hYyjkByv.js","./assets/tempoGrader-BnMXAB-B.js","./assets/transcriber-iJAphyzl.js","./assets/worker-D3MIdWpC.js","./icon-192.png","./icon-512.png","./icon-maskable-512.png","./icon.svg","./","./index.html","./listen-capture.js","./manifest.webmanifest","./probe.html"];
 const CACHE = `piano-coach-${VERSION}`;
 
 // Se guarda todo `dist` al instalar: así también las pantallas que nadie ha abierto aún (Mis piezas, diagnóstico) van sin red.
@@ -15,12 +15,13 @@ self.addEventListener('install', (e) => {
   );
 });
 
-// Cada despliegue trae su caché: las de versiones anteriores se borran.
+// Cada despliegue trae su caché: las de versiones anteriores se borran. Solo esas (nombre con el hash del build):
+// `piano-coach-piano` guarda el sonido del piano y tiene que sobrevivir a la actualización.
 self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith('piano-coach-') && k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => /^piano-coach-[0-9a-f]{12}$/.test(k) && k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim()),
   );
 });
